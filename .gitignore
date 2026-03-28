@@ -1,0 +1,17 @@
+.env
+.env.local
+.env.*
+!.env.example
+
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+autonomy/generated/
+autonomy/generated-tests/
+
+.venv/
+venv/
+
+.DS_Store
+Thumbs.db

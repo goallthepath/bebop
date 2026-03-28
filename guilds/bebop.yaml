@@ -1,0 +1,10 @@
+id: bebop
+name: Bebop Crew
+avatar: "\U0001F680"
+color: "#d44454"
+description: "Primary investigation unit. Bounty hunters."
+policy:
+  description: "Full autonomy within budget. Classified access for leads."
+  max_budget: 20.0
+  approval_required: false
+  auto_formation: false

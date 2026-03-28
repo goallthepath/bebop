@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenGuild — Bebop Command Center</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { background: #09090e; min-height: 100vh; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; color: #e4e2df; }
+    #loading {
+      position: fixed; inset: 0; background: #09090e;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; color: #5c5a66; gap: 12px; z-index: 9999;
+    }
+    #loading .spinner {
+      width: 24px; height: 24px; border: 2px solid #ffffff10;
+      border-top: 2px solid #d44454; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <div class="spinner"></div>
+    <div style="font-size: 11px; letter-spacing: 2px;">OPENGUILD</div>
+    <div style="font-size: 9px; color: #3a3a46;">Loading command center...</div>
+  </div>
+  <div id="root"></div>
+
+  <!-- React 18 -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Config: set backend URL -->
+  <script>
+    // Auto-detect backend URL from current page
+    var loc = window.location;
+    var wsProto = loc.protocol === 'https:' ? 'wss:' : 'ws:';
+    window.OPENGUILD_WS = wsProto + '//' + loc.host + '/ws';
+    window.OPENGUILD_API = loc.protocol + '//' + loc.host + '/api';
+  </script>
+
+  <!-- App -->
+  <script type="text/babel" data-type="module" src="/static/bebop.jsx"></script>
+  <script type="text/babel">
+    // Mount the app
+    const { useState, useEffect, useRef } = React;
+
+    function App() {
+      const [loaded, setLoaded] = useState(false);
+      const [Component, setComponent] = useState(null);
+
+      useEffect(() => {
+        // Wait for the Bebop module to be available
+        const check = setInterval(() => {
+          if (window.__BebopV6) {
+            setComponent(() => window.__BebopV6);
+            setLoaded(true);
+            clearInterval(check);
+            // Hide loading screen
+            const el = document.getElementById('loading');
+            if (el) el.style.display = 'none';
+          }
+        }, 100);
+        // Fallback: hide loading after 5s even if module not found
+        setTimeout(() => {
+          const el = document.getElementById('loading');
+          if (el) el.style.display = 'none';
+        }, 5000);
+        return () => clearInterval(check);
+      }, []);
+
+      if (!loaded || !Component) {
+        return React.createElement('div', {
+          style: { padding: 40, fontFamily: "'JetBrains Mono', monospace", color: '#5c5a66', textAlign: 'center' }
+        }, 'Loading Bebop Command Center...');
+      }
+      return React.createElement(Component);
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>

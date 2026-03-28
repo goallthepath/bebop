@@ -1,0 +1,66 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8741:8741"
+    environment:
+      - OPENGUILD_REDIS_URL=redis://redis:6379/0
+      - OPENGUILD_DATABASE_URL=postgresql+asyncpg://openguild:openguild@postgres:5432/openguild
+      - OPENGUILD_KIMI_API_KEY=${KIMI_API_KEY:-}
+      - OPENGUILD_KIMI_BASE_URL=${KIMI_BASE_URL:-https://api.kimi.com/coding/v1}
+      - OPENGUILD_KIMI_DEFAULT_MODEL=${KIMI_DEFAULT_MODEL:-kimi-for-coding}
+      - OPENGUILD_LOG_LEVEL=INFO
+    volumes:
+      - ./agents:/app/agents
+      - ./guilds:/app/guilds
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - redis_data:/data
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: openguild
+      POSTGRES_PASSWORD: openguild
+      POSTGRES_DB: openguild
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openguild"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  # Sandbox Redis (isolated instance)
+  redis-sandbox:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  redis_data:
+  pg_data:
